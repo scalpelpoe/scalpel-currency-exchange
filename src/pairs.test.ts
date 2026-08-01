@@ -1,5 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { addPair, movePair, type Pair, removePair, sanitizePairs, seedDefault, swapPair } from './pairs'
+import {
+  addPair,
+  movePair,
+  type Pair,
+  pairsKey,
+  removePair,
+  sanitizePairs,
+  seedDefault,
+  swapPair,
+} from './pairs'
+
+describe('pairsKey', () => {
+  it('returns a distinct key per game version', () => {
+    expect(pairsKey(1)).toBe('pairs-v1')
+    expect(pairsKey(2)).toBe('pairs-v2')
+  })
+})
 
 describe('seedDefault', () => {
   it('seeds Divine->Chaos and Mirror->Divine for PoE1', () => {

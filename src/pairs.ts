@@ -3,6 +3,11 @@ export interface Pair {
   to: string
 }
 
+/** Per-game storage key so PoE1 and PoE2 watchlists stay separate. */
+export function pairsKey(version: 1 | 2): string {
+  return `pairs-v${version}`
+}
+
 /** Sensible starter pairs per game so the watchlist is never empty on first run. */
 export function seedDefault(version: 1 | 2): Pair[] {
   return version === 2
