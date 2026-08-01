@@ -3,16 +3,32 @@ import type { ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
 import { useEffect, useRef, useState } from 'react'
 import { AddPairControl } from './AddPairControl'
 import { Hero } from './Hero'
-import { addPair, movePair, type Pair, removePair, sanitizePairs, seedDefault, swapPair } from './pairs'
+import {
+  addPair,
+  movePair,
+  type Pair,
+  pairsKey,
+  removePair,
+  sanitizePairs,
+  seedDefault,
+  swapPair,
+} from './pairs'
 import { useCurrencyData } from './useCurrencyData'
 import { WatchlistRow } from './WatchlistRow'
 
+const LEGACY_PAIRS_KEY = 'pairs'
+
+function poeVersion(ctx: ScalpelPluginContext): 1 | 2 {
+  return ctx.getPoeVersion() === 1 ? 1 : 2
+}
+
 export function App({ ctx }: { ctx: ScalpelPluginContext }): JSX.Element {
   const data = useCurrencyData(ctx)
+  const version = poeVersion(ctx)
+  const storageKey = pairsKey(version)
   const [pairs, setPairs] = useState<Pair[] | null>(null)
   const [refreshing, setRefreshing] = useState(false)
   const [dragIndex, setDragIndex] = useState<number | null>(null)
-  const loadedRef = useRef(false)
   // Latest pairs, so the dragend handler can persist the final order (which the
   // live reorders have written to state during the drag).
   const pairsRef = useRef<Pair[] | null>(pairs)
@@ -23,26 +39,42 @@ export function App({ ctx }: { ctx: ScalpelPluginContext }): JSX.Element {
     return () => clearInterval(id)
   }, [])
 
-  // Load the watchlist once: stored pairs, or a seeded default on first run.
+  // Load the watchlist for the active game. Prefer pairs-v{1|2}; migrate the
+  // pre-versioning "pairs" blob into the current game once, then drop it.
   useEffect(() => {
-    if (loadedRef.current) return
-    loadedRef.current = true
+    let cancelled = false
+    setPairs(null)
     void (async () => {
-      const raw = await ctx.storage.get('pairs')
-      const stored = sanitizePairs(raw)
-      if (stored.length > 0 || Array.isArray(raw)) {
-        setPairs(stored)
-      } else {
-        const seeded = seedDefault(ctx.getPoeVersion())
-        setPairs(seeded)
-        await ctx.storage.set('pairs', seeded)
+      const key = pairsKey(version)
+      const raw = await ctx.storage.get(key)
+      if (cancelled) return
+      if (raw != null) {
+        setPairs(sanitizePairs(raw))
+        return
       }
+
+      const legacy = await ctx.storage.get(LEGACY_PAIRS_KEY)
+      if (cancelled) return
+      if (legacy != null) {
+        const migrated = sanitizePairs(legacy)
+        setPairs(migrated)
+        await ctx.storage.set(key, migrated)
+        await ctx.storage.delete(LEGACY_PAIRS_KEY)
+        return
+      }
+
+      const seeded = seedDefault(version)
+      setPairs(seeded)
+      await ctx.storage.set(key, seeded)
     })()
-  }, [ctx])
+    return () => {
+      cancelled = true
+    }
+  }, [ctx, version])
 
   function persist(next: Pair[]): void {
     setPairs(next)
-    void ctx.storage.set('pairs', next)
+    void ctx.storage.set(storageKey, next)
   }
 
   async function onRefresh(): Promise<void> {
@@ -59,7 +91,7 @@ export function App({ ctx }: { ctx: ScalpelPluginContext }): JSX.Element {
       <Hero updatedAt={data.updatedAt} now={now} refreshing={refreshing} onRefresh={() => void onRefresh()}>
         <AddPairControl
           names={data.names}
-          version={ctx.getPoeVersion()}
+          version={version}
           index={data.index}
           onAdd={(p) => persist(addPair(pairs ?? [], p))}
         />
@@ -88,7 +120,7 @@ export function App({ ctx }: { ctx: ScalpelPluginContext }): JSX.Element {
             key={`${pair.from}->${pair.to}`}
             index={data.index}
             pair={pair}
-            version={ctx.getPoeVersion()}
+            version={version}
             onSwap={() => persist(swapPair(pairs ?? [], i))}
             onRemove={() => persist(removePair(pairs ?? [], i))}
             rowIndex={i}
@@ -101,7 +133,7 @@ export function App({ ctx }: { ctx: ScalpelPluginContext }): JSX.Element {
             }}
             onDragEndRow={() => {
               setDragIndex(null)
-              if (pairsRef.current) void ctx.storage.set('pairs', pairsRef.current)
+              if (pairsRef.current) void ctx.storage.set(storageKey, pairsRef.current)
             }}
           />
         ))}
