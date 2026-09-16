@@ -1,6 +1,7 @@
 import { act, render, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { PRICES } from './__fixtures__/prices'
+import { makeLeagueEvents } from './test/league-events'
 import { useCurrencyData } from './useCurrencyData'
 
 function makeCtx(overrides: Record<string, unknown> = {}) {
@@ -11,6 +12,7 @@ function makeCtx(overrides: Record<string, unknown> = {}) {
       refresh: vi.fn(async () => {}),
       onChange: vi.fn(() => () => {}),
     },
+    ...makeLeagueEvents(),
     ...overrides,
   } as unknown as import('@scalpelpoe/plugin-sdk').ScalpelPluginContext
 }
@@ -79,5 +81,33 @@ describe('useCurrencyData', () => {
     let latest: ReturnType<typeof useCurrencyData> | undefined
     render(<Probe ctx={ctx} sink={(v) => (latest = v)} />)
     await waitFor(() => expect(latest?.error).toBe('boom'))
+  })
+
+  it('reloads prices when the league changes', async () => {
+    const league = makeLeagueEvents('Forbidden Rites')
+    const getPrices = vi
+      .fn()
+      .mockResolvedValueOnce({ prices: PRICES, updatedAt: 123 })
+      .mockResolvedValueOnce({ prices: PRICES, updatedAt: 456 })
+    const ctx = makeCtx({
+      ...league,
+      prices: { getPrices, refresh: vi.fn(async () => {}), onChange: vi.fn(() => () => {}) },
+    })
+    let latest: ReturnType<typeof useCurrencyData> | undefined
+    render(<Probe ctx={ctx} sink={(v) => (latest = v)} />)
+    await waitFor(() => expect(latest?.updatedAt).toBe(123))
+    act(() => league.switchLeague('HC Forbidden Rites'))
+    await waitFor(() => expect(latest?.updatedAt).toBe(456))
+  })
+
+  it('stops listening for league changes after unmount', async () => {
+    const league = makeLeagueEvents()
+    const ctx = makeCtx({ ...league })
+    let latest: ReturnType<typeof useCurrencyData> | undefined
+    const { unmount } = render(<Probe ctx={ctx} sink={(v) => (latest = v)} />)
+    await waitFor(() => expect(latest?.loading).toBe(false))
+    unmount()
+    league.switchLeague('HC Forbidden Rites')
+    expect(ctx.prices.getPrices).toHaveBeenCalledTimes(1)
   })
 })

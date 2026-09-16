@@ -11,6 +11,9 @@ export function formatUpdatedAgo(updatedAt: number | null, now: number): string 
 }
 
 interface Props {
+  /** Scalpel's active league, shown under the title so it's clear which economy
+   *  the rates come from. Empty when no profile is active (renders nothing). */
+  league: string
   updatedAt: number | null
   now: number
   refreshing: boolean
@@ -23,7 +26,7 @@ interface Props {
  *  panel edges, with the title + subtitle + Refresh on top and the add-pair
  *  controls below. (Negative margins cancel App's 12px padding so it runs
  *  edge-to-edge.) */
-export function Hero({ updatedAt, now, refreshing, onRefresh, children }: Props): JSX.Element {
+export function Hero({ league, updatedAt, now, refreshing, onRefresh, children }: Props): JSX.Element {
   return (
     <div
       style={{
@@ -41,6 +44,7 @@ export function Hero({ updatedAt, now, refreshing, onRefresh, children }: Props)
           <div className="section-title" style={{ color: 'var(--text)', fontWeight: 600 }}>
             Currency Exchange Rates
           </div>
+          {league && <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>{league}</div>}
         </div>
         <Button variant="ghost" onClick={onRefresh} disabled={refreshing}>
           {refreshing ? (

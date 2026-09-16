@@ -6,17 +6,20 @@ import { buildRateIndex, currencyNames } from './rates'
 export interface CurrencyData {
   index: Map<string, PriceEntry>
   names: string[]
+  /** Scalpel's active league; '' when no profile is active. */
+  league: string
   updatedAt: number | null
   loading: boolean
   error: string | null
   refresh: () => Promise<void>
 }
 
-/** Loads currency prices from ctx.prices, reloads on host onChange, and exposes
- *  a refresh() that forces a host refetch. All ninja access is the host's; this
- *  hook never fetches. */
+/** Loads currency prices from ctx.prices, reloads on host onChange or a league
+ *  switch, and exposes the active league plus a refresh() that forces a host
+ *  refetch. All ninja access is the host's; this hook never fetches. */
 export function useCurrencyData(ctx: ScalpelPluginContext): CurrencyData {
   const [entries, setEntries] = useState<PriceEntry[]>([])
+  const [league, setLeague] = useState(() => ctx.getLeague())
   const [updatedAt, setUpdatedAt] = useState<number | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -53,11 +56,20 @@ export function useCurrencyData(ctx: ScalpelPluginContext): CurrencyData {
 
   useEffect(() => {
     void load()
-    const off = ctx.prices.onChange(() => {
+    const offPrices = ctx.prices.onChange(() => {
       void load()
     })
-    return off
+    // prices.onChange only fires after a successful host refetch, so also reload
+    // on a league switch: getPrices() re-attempts the fetch for the new league.
+    const offLeague = ctx.onLeagueChange((next) => {
+      setLeague(next)
+      void load()
+    })
+    return () => {
+      offPrices()
+      offLeague()
+    }
   }, [ctx, load])
 
-  return { index, names: currencyNames(entries), updatedAt, loading, error, refresh }
+  return { index, names: currencyNames(entries), league, updatedAt, loading, error, refresh }
 }

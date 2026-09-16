@@ -88,7 +88,13 @@ export function App({ ctx }: { ctx: ScalpelPluginContext }): JSX.Element {
 
   return (
     <div style={{ padding: 12, color: 'var(--text)' }}>
-      <Hero updatedAt={data.updatedAt} now={now} refreshing={refreshing} onRefresh={() => void onRefresh()}>
+      <Hero
+        league={data.league}
+        updatedAt={data.updatedAt}
+        now={now}
+        refreshing={refreshing}
+        onRefresh={() => void onRefresh()}
+      >
         <AddPairControl
           names={data.names}
           version={version}

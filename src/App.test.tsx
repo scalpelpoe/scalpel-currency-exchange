@@ -1,8 +1,9 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { App } from './App'
 import { PRICES } from './__fixtures__/prices'
 import { pairsKey } from './pairs'
+import { makeLeagueEvents } from './test/league-events'
 
 function makeCtx(
   opts: {
@@ -13,12 +14,15 @@ function makeCtx(
     legacyPairs?: unknown
     /** Extra keys already in storage. */
     store?: Record<string, unknown>
+    /** Scalpel's active league. */
+    league?: string
   } = {},
 ) {
   const version = opts.version ?? 1
   const store = new Map<string, unknown>(Object.entries(opts.store ?? {}))
   if (opts.storedPairs !== undefined) store.set(pairsKey(version), opts.storedPairs)
   if (opts.legacyPairs !== undefined) store.set('pairs', opts.legacyPairs)
+  const leagueEvents = makeLeagueEvents(opts.league)
   return {
     getPoeVersion: () => version,
     storage: {
@@ -36,7 +40,10 @@ function makeCtx(
       refresh: vi.fn(async () => {}),
       onChange: vi.fn(() => () => {}),
     },
+    getLeague: leagueEvents.getLeague,
+    onLeagueChange: leagueEvents.onLeagueChange,
     _store: store,
+    _switchLeague: leagueEvents.switchLeague,
   } as any
 }
 
@@ -99,5 +106,20 @@ describe('App', () => {
     })
     render(<App ctx={ctx} />)
     await waitFor(() => expect(screen.getByText(/offline/i)).toBeTruthy())
+  })
+
+  it('shows the active league in the hero', async () => {
+    const ctx = makeCtx({ version: 2, league: 'HC Forbidden Rites', storedPairs: [] })
+    render(<App ctx={ctx} />)
+    await waitFor(() => expect(screen.getByText('HC Forbidden Rites')).toBeTruthy())
+  })
+
+  it('updates the league label when Scalpel switches league', async () => {
+    const ctx = makeCtx({ version: 2, league: 'Forbidden Rites', storedPairs: [] })
+    render(<App ctx={ctx} />)
+    await waitFor(() => expect(screen.getByText('Forbidden Rites')).toBeTruthy())
+    act(() => ctx._switchLeague('HC Forbidden Rites'))
+    await waitFor(() => expect(screen.getByText('HC Forbidden Rites')).toBeTruthy())
+    expect(screen.queryByText('Forbidden Rites')).toBeNull()
   })
 })
