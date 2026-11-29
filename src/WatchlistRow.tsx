@@ -3,6 +3,8 @@ import { RemoveButton, TREND_DOWN_COLOR, TREND_UP_COLOR } from '@scalpelpoe/plug
 import type { PriceEntry } from '@scalpelpoe/plugin-sdk'
 import { type MouseEvent, useState } from 'react'
 import { CurrencyCard } from './CurrencyCard'
+import { kindOf } from './currency-like'
+import { iconNameOf } from './unique-variants'
 import { currencyIcon } from './currency-visuals'
 import { formatRate } from './format'
 import type { Pair } from './pairs'
@@ -42,6 +44,11 @@ export function WatchlistRow({
   onDragEndRow,
 }: Props): JSX.Element {
   const r = rate(index, pair.from, pair.to)
+  const fromKind = kindOf(index, pair.from)
+  const toKind = kindOf(index, pair.to)
+  // Uniques and div cards live on the From side only, so a pair holding one
+  // can't be flipped.
+  const canSwap = fromKind === 'currency' && toKind === 'currency'
   const trend = r === null ? null : pairTrend(index, pair.from, pair.to)
   const trendColor = trend?.dir === 'up' ? TREND_UP_COLOR : trend?.dir === 'down' ? TREND_DOWN_COLOR : 'var(--text-dim)'
   const arrow = trend?.dir === 'up' ? '▲' : trend?.dir === 'down' ? '▼' : '-'
@@ -106,7 +113,7 @@ export function WatchlistRow({
         <Drag theme="outline" size={14} fill="currentColor" />
       </span>
 
-      <CurrencyCard name={pair.from} version={version} />
+      <CurrencyCard name={pair.from} version={version} kind={fromKind} iconName={iconNameOf(index, pair.from)} />
 
       <div
         onMouseEnter={() => setHovered(true)}
@@ -137,35 +144,37 @@ export function WatchlistRow({
           >
             {r === null ? 'no price data' : `1 : ${formatRate(r)}`}
           </div>
-          <button
-            type="button"
-            onClick={onSwap}
-            aria-label="swap"
-            title="Swap conversion direction"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-dim)',
-              cursor: 'pointer',
-              fontSize: 14,
-              lineHeight: 1,
-              padding: 2,
-            }}
-          >
-            <span aria-hidden>&#x21C4;</span>
-          </button>
+          {canSwap && (
+            <button
+              type="button"
+              onClick={onSwap}
+              aria-label="swap"
+              title="Swap conversion direction"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                background: 'transparent',
+                border: 'none',
+                color: 'var(--text-dim)',
+                cursor: 'pointer',
+                fontSize: 14,
+                lineHeight: 1,
+                padding: 2,
+              }}
+            >
+              <span aria-hidden>&#x21C4;</span>
+            </button>
+          )}
         </div>
         {trend && (
           <span style={{ color: trendColor, fontSize: 11, whiteSpace: 'nowrap' }}>
             {arrow} {Math.abs(trend.pct).toFixed(1)}%
           </span>
         )}
-        {showChart && <Sparkline graph={series} cursor={cursor} rate={r} quoteIcon={currencyIcon(pair.to, version)} />}
+        {showChart && <Sparkline graph={series} cursor={cursor} rate={r} quoteIcon={currencyIcon(iconNameOf(index, pair.to), version, toKind)} />}
       </div>
 
-      <CurrencyCard name={pair.to} version={version} />
+      <CurrencyCard name={pair.to} version={version} kind={toKind} iconName={iconNameOf(index, pair.to)} />
 
       <div style={{ flex: '0 0 auto', alignSelf: 'center' }}>
         <RemoveButton onClick={onRemove} />

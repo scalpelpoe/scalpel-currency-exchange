@@ -34,7 +34,7 @@ describe('useCurrencyData', () => {
     expect(latest?.index.get('Divine Orb')?.chaosValue).toBe(200)
   })
 
-  it('narrows the full snapshot to currency-like items', async () => {
+  it('offers currency-like items in both pickers and uniques/div cards in From only', async () => {
     const ctx = makeCtx({
       prices: {
         getPrices: vi.fn(async () => ({
@@ -42,6 +42,9 @@ describe('useCurrencyData', () => {
             { name: 'Divine Orb', category: 'currency', chaosValue: 200 },
             { name: 'Ambush Scarab', category: 'scarab', chaosValue: 3 },
             { name: 'Mageblood', category: 'unique-accessory', chaosValue: 100000 },
+            { name: 'The Doctor', category: 'divination-cards', chaosValue: 50000 },
+            { name: 'Awakened Multistrike', category: 'skill-gem', chaosValue: 800 },
+            { name: 'Abandoned Mire', category: 'valdo-map', chaosValue: 120 },
           ],
           updatedAt: 1,
         })),
@@ -52,8 +55,10 @@ describe('useCurrencyData', () => {
     let latest: ReturnType<typeof useCurrencyData> | undefined
     render(<Probe ctx={ctx} sink={(v) => (latest = v)} />)
     await waitFor(() => expect(latest?.loading).toBe(false))
-    expect(latest?.names).toEqual(['Ambush Scarab', 'Divine Orb'])
-    expect(latest?.index.get('Mageblood')).toBeUndefined()
+    expect(latest?.names).toEqual(['Divine Orb', 'Ambush Scarab'])
+    expect(latest?.fromNames).toEqual(['Ambush Scarab', 'Divine Orb', 'Mageblood', 'The Doctor'])
+    expect(latest?.index.get('Mageblood')?.chaosValue).toBe(100000)
+    expect(latest?.index.get('Awakened Multistrike')).toBeUndefined()
   })
 
   it('refresh() calls ctx.prices.refresh then reloads', async () => {

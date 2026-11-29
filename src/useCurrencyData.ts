@@ -1,10 +1,14 @@
 import type { PriceEntry, ScalpelPluginContext } from '@scalpelpoe/plugin-sdk'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { currencyLikeEntries } from './currency-like'
-import { buildRateIndex, currencyNames } from './rates'
+import { isCurrencyLike, pickerEntries } from './currency-like'
+import { buildRateIndex, currencyNames, pinFirst } from './rates'
+import { expandUniqueVariants } from './unique-variants'
 
 export interface CurrencyData {
   index: Map<string, PriceEntry>
+  /** Currency-like names plus uniques and divination cards: the From picker. */
+  fromNames: string[]
+  /** Currency-like names: the To picker. Divine, Chaos, Mirror first. */
   names: string[]
   /** Scalpel's active league; '' when no profile is active. */
   league: string
@@ -26,15 +30,19 @@ export function useCurrencyData(ctx: ScalpelPluginContext): CurrencyData {
   // Drop stale loads when several overlap (mount + onChange + manual refresh).
   const gen = useRef(0)
   const index = useMemo(() => buildRateIndex(entries), [entries])
+  const names = useMemo(() => pinFirst(currencyNames(entries.filter((e) => isCurrencyLike(e.category)))), [entries])
+  const fromNames = useMemo(() => currencyNames(entries), [entries])
 
   const load = useCallback(async () => {
     const my = ++gen.current
     try {
-      // Fetch the full snapshot (no category scope) and narrow to currency-like
-      // items, so the pickers list fragments/scarabs/essences/etc. alongside orbs.
+      // Fetch the full snapshot (no category scope) and narrow to picker items:
+      // currency-like rows (fragments/scarabs/essences/etc. alongside orbs) for
+      // both sides, plus uniques and div cards for the From side. Uniques with
+      // price-defining variants (Mageblood flask count) split into own rows.
       const { prices, updatedAt: ts } = await ctx.prices.getPrices()
       if (my !== gen.current) return
-      setEntries(currencyLikeEntries(prices))
+      setEntries(expandUniqueVariants(pickerEntries(prices)))
       setUpdatedAt(ts)
       setError(null)
     } catch (e) {
@@ -71,5 +79,5 @@ export function useCurrencyData(ctx: ScalpelPluginContext): CurrencyData {
     }
   }, [ctx, load])
 
-  return { index, names: currencyNames(entries), league, updatedAt, loading, error, refresh }
+  return { index, names, fromNames, league, updatedAt, loading, error, refresh }
 }

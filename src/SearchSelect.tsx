@@ -1,7 +1,9 @@
 import type { PriceEntry } from '@scalpelpoe/plugin-sdk'
 import { useEffect, useRef, useState } from 'react'
 import { CurrencyCard } from './CurrencyCard'
-import { CURRENCY_GOLD, DENOM_META, currencyIcon } from './currency-visuals'
+import { kindOf } from './currency-like'
+import { iconNameOf } from './unique-variants'
+import { DENOM_META, currencyIcon, nameColor } from './currency-visuals'
 import { currencyPrice } from './format'
 
 /** Picker field height; the empty input and the selected faux-input match it so
@@ -57,6 +59,8 @@ export function SearchSelect({ label, names, value, version, index, onSelect }: 
         <CurrencyCard
           name={value}
           version={version}
+          kind={kindOf(index, value)}
+          iconName={iconNameOf(index, value)}
           compact
           onRemove={() => onSelect(null)}
           removeLabel={`Remove ${label}`}
@@ -109,7 +113,8 @@ export function SearchSelect({ label, names, value, version, index, onSelect }: 
           }}
         >
           {matches.map((n, i) => {
-            const icon = currencyIcon(n, version)
+            const kind = kindOf(index, n)
+            const icon = currencyIcon(iconNameOf(index, n), version, kind)
             const price = currencyPrice(index?.get(n), version)
             return (
               <div key={n}>
@@ -152,7 +157,7 @@ export function SearchSelect({ label, names, value, version, index, onSelect }: 
                       flex: 1,
                       minWidth: 0,
                       fontFamily: 'var(--font-poe)',
-                      color: CURRENCY_GOLD,
+                      color: nameColor(kind),
                       fontSize: 13,
                       lineHeight: 1.15,
                       textAlign: 'left',

@@ -1,8 +1,13 @@
-import { CURRENCY_GOLD, currencyIcon } from './currency-visuals'
+import type { ItemKind } from './currency-like'
+import { currencyIcon, nameColor } from './currency-visuals'
 
 interface Props {
   name: string
   version: 1 | 2
+  /** Unique / div card picks get their rarity color and card art. */
+  kind?: ItemKind
+  /** Real item name for the icon when `name` is a variant label. */
+  iconName?: string
   /** Shorter, single-line variant for the picker input (vs the taller, wrapping
    *  watchlist card). */
   compact?: boolean
@@ -17,8 +22,16 @@ interface Props {
  *  behind the content (the same icon-glow trick the app uses elsewhere). The
  *  watchlist uses the default (taller, wrapping) form; the picker input uses the
  *  compact single-line form with an X. */
-export function CurrencyCard({ name, version, compact, onRemove, removeLabel = 'Remove' }: Props): JSX.Element {
-  const icon = currencyIcon(name, version)
+export function CurrencyCard({
+  name,
+  version,
+  kind,
+  iconName = name,
+  compact,
+  onRemove,
+  removeLabel = 'Remove',
+}: Props): JSX.Element {
+  const icon = currencyIcon(iconName, version, kind)
   const iconSize = compact ? 20 : 26
   const glowSize = compact ? 52 : 64
   return (
@@ -73,7 +86,7 @@ export function CurrencyCard({ name, version, compact, onRemove, removeLabel = '
           flex: onRemove ? 1 : undefined,
           minWidth: 0,
           fontFamily: 'var(--font-poe)',
-          color: CURRENCY_GOLD,
+          color: nameColor(kind),
           fontSize: compact ? 12 : 13,
           lineHeight: 1.15,
           textAlign: 'left',

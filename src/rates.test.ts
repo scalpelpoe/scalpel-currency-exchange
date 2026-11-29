@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { PRICES } from './__fixtures__/prices'
-import { buildRateIndex, currencyNames, historicalRate, pairTrend, rate, rateSeries } from './rates'
+import { buildRateIndex, currencyNames, historicalRate, pairTrend, pinFirst, rate, rateSeries } from './rates'
 
 describe('currencyNames', () => {
   it('returns the entry names sorted alphabetically', () => {
@@ -21,11 +21,39 @@ describe('currencyNames', () => {
   })
 })
 
+describe('pinFirst', () => {
+  it('puts Divine, Chaos, Mirror first in that order and keeps the rest sorted', () => {
+    expect(pinFirst(['Alchemy', 'Chaos Orb', 'Divine Orb', 'Exalted Orb', 'Mirror of Kalandra'])).toEqual([
+      'Divine Orb',
+      'Chaos Orb',
+      'Mirror of Kalandra',
+      'Alchemy',
+      'Exalted Orb',
+    ])
+  })
+
+  it('skips pinned names that are not priced', () => {
+    expect(pinFirst(['Alchemy', 'Chaos Orb'])).toEqual(['Chaos Orb', 'Alchemy'])
+  })
+})
+
 describe('buildRateIndex', () => {
   it('keys entries by name for O(1) lookup', () => {
     const idx = buildRateIndex(PRICES)
     expect(idx.get('Divine Orb')?.chaosValue).toBe(200)
     expect(idx.get('Nonexistent Orb')).toBeUndefined()
+  })
+
+  it('prices a unique at its cheapest variant and lets currency win a name collision', () => {
+    const idx = buildRateIndex([
+      { name: 'Tabula Rasa', category: 'unique-armour', chaosValue: 300 },
+      { name: 'Tabula Rasa', category: 'unique-armour', chaosValue: 20 },
+      { name: 'Tabula Rasa', category: 'unique-armour', chaosValue: 90 },
+      { name: 'Clash', category: 'currency', chaosValue: 5 },
+      { name: 'Clash', category: 'divination-cards', chaosValue: 1 },
+    ])
+    expect(idx.get('Tabula Rasa')?.chaosValue).toBe(20)
+    expect(idx.get('Clash')?.category).toBe('currency')
   })
 })
 

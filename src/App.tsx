@@ -97,6 +97,7 @@ export function App({ ctx }: { ctx: ScalpelPluginContext }): JSX.Element {
       >
         <AddPairControl
           names={data.names}
+          fromNames={data.fromNames}
           version={version}
           index={data.index}
           onAdd={(p) => persist(addPair(pairs ?? [], p))}

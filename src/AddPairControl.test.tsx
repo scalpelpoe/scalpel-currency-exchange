@@ -23,4 +23,15 @@ describe('AddPairControl', () => {
     fireEvent.click(addBtn)
     expect(onAdd).toHaveBeenCalledWith({ from: 'Chaos Orb', to: 'Divine Orb' })
   })
+
+  it('offers fromNames (uniques, div cards) in From only', () => {
+    render(<AddPairControl names={names} fromNames={[...names, 'Mageblood']} version={1} onAdd={() => {}} />)
+    fireEvent.focus(screen.getByPlaceholderText('To'))
+    fireEvent.change(screen.getByPlaceholderText('To'), { target: { value: 'mage' } })
+    expect(screen.queryByText('Mageblood')).toBeNull()
+
+    fireEvent.focus(screen.getByPlaceholderText('From'))
+    fireEvent.change(screen.getByPlaceholderText('From'), { target: { value: 'mage' } })
+    expect(screen.getByText('Mageblood')).toBeTruthy()
+  })
 })

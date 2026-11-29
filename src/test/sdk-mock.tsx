@@ -6,6 +6,7 @@ import type { ReactNode } from 'react'
 export const TREND_THRESHOLD_PCT = 15
 export const TREND_UP_COLOR = '#4a9eff'
 export const TREND_DOWN_COLOR = '#ef5350'
+export const RARITY_COLORS: Record<string, string> = { Unique: '#af6025', Divination: '#00BAFE' }
 // Recognizable marker so formatRate tests assert delegation, not real formatting.
 export const formatPrice = (v: number): string => `P${v}`
 export function getTrendDirection(graph: (number | null)[]): 'up' | 'down' | 'flat' {

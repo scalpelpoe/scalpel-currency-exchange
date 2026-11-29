@@ -1,5 +1,6 @@
 import type { PriceEntry } from '@scalpelpoe/plugin-sdk'
 import { TREND_THRESHOLD_PCT } from '@scalpelpoe/plugin-sdk'
+import { isCurrencyLike } from './currency-like'
 
 /** Alphabetically-sorted, de-duplicated display names of every priced currency.
  *  The host can return variant rows that share a name; we collapse them to one
@@ -9,10 +10,32 @@ export function currencyNames(entries: PriceEntry[]): string[] {
   return [...new Set(entries.map((e) => e.name))].sort((a, b) => a.localeCompare(b))
 }
 
-/** Index entries by display name for O(1) rate lookups. */
+/** Quote currencies pinned to the top of the To picker, in this order. */
+export const PINNED_TO = ['Divine Orb', 'Chaos Orb', 'Mirror of Kalandra']
+
+/** Move the `pinned` names that are present to the front, in pinned order;
+ *  the rest keep their order. */
+export function pinFirst(names: string[], pinned: readonly string[] = PINNED_TO): string[] {
+  const present = new Set(names)
+  const head = pinned.filter((n) => present.has(n))
+  const pinnedSet = new Set(head)
+  return [...head, ...names.filter((n) => !pinnedSet.has(n))]
+}
+
+/** Index entries by display name for O(1) rate lookups. On a name collision a
+ *  currency-like row always wins over a unique/div card, and between two
+ *  uniques/div cards (link or variant rows sharing a name) the cheapest wins so
+ *  a unique is priced at its plain base variant, not a 6-link. Currency-like
+ *  duplicates keep last-wins. */
 export function buildRateIndex(entries: PriceEntry[]): Map<string, PriceEntry> {
   const idx = new Map<string, PriceEntry>()
-  for (const e of entries) idx.set(e.name, e)
+  for (const e of entries) {
+    const prev = idx.get(e.name)
+    if (prev && !isCurrencyLike(e.category)) {
+      if (isCurrencyLike(prev.category) || prev.chaosValue <= e.chaosValue) continue
+    }
+    idx.set(e.name, e)
+  }
   return idx
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { PriceEntry } from '@scalpelpoe/plugin-sdk'
-import { currencyLikeEntries, isCurrencyLike } from './currency-like'
+import { currencyLikeEntries, isCurrencyLike, itemKind, pickerEntries } from './currency-like'
 
 describe('isCurrencyLike', () => {
   it('keeps currency and the misc currency-ish categories', () => {
@@ -33,11 +33,20 @@ describe('isCurrencyLike', () => {
       'skill-gem',
       'cluster-jewel',
       'divination-card',
+      'divination-cards',
       'base-type',
       'map',
       'blighted-map',
       'helmet-enchant',
       'beast',
+      'valdo-map',
+      'imbued-gem',
+      'forbidden-jewel',
+      'incursion-temple',
+      'scrying-orb',
+      'corpse',
+      'viscera',
+      'flask',
     ]) {
       expect(isCurrencyLike(c)).toBe(false)
     }
@@ -47,6 +56,32 @@ describe('isCurrencyLike', () => {
     expect(isCurrencyLike('DivinationCard')).toBe(false)
     expect(isCurrencyLike('UniqueWeapon')).toBe(false)
     expect(isCurrencyLike('DeliriumOrb')).toBe(true)
+  })
+})
+
+describe('itemKind', () => {
+  it('classifies uniques and div cards for the To-only picker', () => {
+    expect(itemKind('currency')).toBe('currency')
+    expect(itemKind('scarabs')).toBe('currency')
+    expect(itemKind('unique-weapons')).toBe('unique')
+    expect(itemKind('UniqueAccessory')).toBe('unique')
+    expect(itemKind('divination-cards')).toBe('divination')
+    expect(itemKind('DivinationCard')).toBe('divination')
+    expect(itemKind('skill-gem')).toBeNull()
+    expect(itemKind('map')).toBeNull()
+  })
+})
+
+describe('pickerEntries', () => {
+  it('keeps currency-like, unique, and div card rows only', () => {
+    const entries = [
+      { name: 'Divine Orb', category: 'currency', chaosValue: 200 },
+      { name: 'Mageblood', category: 'unique-accessory', chaosValue: 100000 },
+      { name: 'The Doctor', category: 'divination-cards', chaosValue: 50000 },
+      { name: 'Awakened Multistrike', category: 'skill-gem', chaosValue: 800 },
+      { name: 'Strand Map', category: 'map', chaosValue: 1 },
+    ] as PriceEntry[]
+    expect(pickerEntries(entries).map((e) => e.name)).toEqual(['Divine Orb', 'Mageblood', 'The Doctor'])
   })
 })
 
